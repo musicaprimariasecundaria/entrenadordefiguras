@@ -1,0 +1,563 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Juego de Figuras Musicales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Agregamos un estilo para la animación de entrada */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-900 text-slate-200">
+    <div id="root"></div>
+    <script type="module">
+        import React, { useState, useEffect, useCallback } from 'react';
+        import ReactDOM from 'react-dom/client';
+
+        // --- From constants.tsx ---
+
+        // SVG Components for Musical Notes
+        const WholeNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "none", stroke: "currentColor", strokeWidth: "5" }, React.createElement("ellipse", { cx: "50", cy: "50", rx: "20", ry: "15", stroke: "currentColor", strokeWidth: "5", fill: "none" }))
+        );
+        const HalfNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "none", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }))
+        );
+        const DottedHalfNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "none", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }), React.createElement("circle", { cx: "65", cy: "80", r: "5", fill: "currentColor", stroke: "none" }))
+        );
+        const QuarterNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }))
+        );
+        const DottedQuarterNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }), React.createElement("circle", { cx: "65", cy: "80", r: "5" }))
+        );
+        const EighthNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }), React.createElement("path", { d: "M50 20 C 60 25, 70 40, 55 55", fill: "none" }))
+        );
+        const SixteenthNoteIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor", stroke: "currentColor", strokeWidth: "5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("ellipse", { cx: "35", cy: "80", rx: "15", ry: "10" }), React.createElement("path", { d: "M50 80 V 20" }), React.createElement("path", { d: "M50 20 C 60 25, 70 40, 55 55", fill: "none" }), React.createElement("path", { d: "M50 35 C 60 40, 70 55, 55 70", fill: "none" }))
+        );
+
+        // SVG Components for Musical Rests
+        const WholeRestIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor" }, React.createElement("line", { x1: "10", y1: "45", x2: "90", y2: "45", stroke: "currentColor", strokeWidth: "2" }), React.createElement("rect", { x: "30", y: "45", width: "40", height: "15" }))
+        );
+        const HalfRestIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, fill: "currentColor" }, React.createElement("line", { x1: "10", y1: "55", x2: "90", y2: "55", stroke: "currentColor", strokeWidth: "2" }), React.createElement("rect", { x: "30", y: "40", width: "40", height: "15" }))
+        );
+        const QuarterRestIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, stroke: "currentColor", strokeWidth: "8", fill: "none", strokeLinecap: "round" }, React.createElement("path", { d: "M40 25 c 20 10, -10 30, 10 40 s -10 20, 0 30" }))
+        );
+        const EighthRestIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, stroke: "currentColor", strokeWidth: "6", fill: "none", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("path", { d: "M50,70 L50,50 C50,30 70,30 60,45" }), React.createElement("circle", { cx: "47", cy: "35", r: "10", fill: "currentColor", stroke: "none" }))
+        );
+        const SixteenthRestIcon = ({ className = "w-12 h-12" }) => (
+            React.createElement("svg", { viewBox: "0 0 100 100", className: className, stroke: "currentColor", strokeWidth: "6", fill: "none", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("path", { d: "M50,80 L50,60 C50,40 70,40 60,55" }), React.createElement("path", { d: "M50,60 L50,40 C50,20 70,20 60,35" }), React.createElement("circle", { cx: "47", cy: "25", r: "10", fill: "currentColor", stroke: "none" }))
+        );
+
+        const NOTES = [
+            { id: 'sixteenth', name: 'Semicorchea', value: 0.25, Icon: SixteenthNoteIcon, RestIcon: SixteenthRestIcon, description: "Dura un cuarto de tiempo. Es una de las figuras más rápidas comúnmente usadas." },
+            { id: 'eighth', name: 'Corchea', value: 0.5, Icon: EighthNoteIcon, RestIcon: EighthRestIcon, description: "Dura medio tiempo. A menudo se agrupan de dos para completar un tiempo." },
+            { id: 'quarter', name: 'Negra', value: 1, Icon: QuarterNoteIcon, RestIcon: QuarterRestIcon, description: "Es la unidad de tiempo básica en muchas piezas musicales. Dura un tiempo." },
+            { id: 'dotted-quarter', name: 'Negra con puntillo', value: 1.5, Icon: DottedQuarterNoteIcon, RestIcon: QuarterRestIcon, description: "Dura un tiempo y medio. El puntillo añade la mitad del valor original de la nota." },
+            { id: 'half', name: 'Blanca', value: 2, Icon: HalfNoteIcon, RestIcon: HalfRestIcon, description: "Dura dos tiempos. Equivale a dos negras." },
+            { id: 'dotted-half', name: 'Blanca con puntillo', value: 3, Icon: DottedHalfNoteIcon, RestIcon: HalfRestIcon, description: "Dura tres tiempos. Equivale a una blanca ligada a una negra." },
+            { id: 'whole', name: 'Redonda', value: 4, Icon: WholeNoteIcon, RestIcon: WholeRestIcon, description: "Dura cuatro tiempos. Es la figura de mayor duración en la mayoría de compases comunes." },
+        ];
+
+        // --- From services/gameLogic.ts ---
+
+        const shuffleArray = (array) => {
+            return [...array].sort(() => Math.random() - 0.5);
+        };
+
+        const getRandomNote = (exclude = []) => {
+            const availableNotes = NOTES.filter(n => !exclude.some(ex => ex.id === n.id));
+            return availableNotes[Math.floor(Math.random() * availableNotes.length)];
+        };
+
+        const getNoteById = (id) => NOTES.find(n => n.id === id);
+        const getNoteByValue = (value) => NOTES.find(n => n.value === value);
+
+        const generateSide = (targetValue) => {
+            let side = [];
+            let currentValue = 0;
+            
+            if (targetValue !== undefined) {
+                let remainingValue = targetValue;
+                const sortedNotes = [...NOTES].sort((a,b)=> b.value - a.value);
+                while(remainingValue > 0.01 && side.length < 5) {
+                    const possibleNotes = sortedNotes.filter(n => n.value <= remainingValue + 0.01);
+                    if(possibleNotes.length > 0){
+                        const noteToAdd = possibleNotes[Math.floor(Math.random() * possibleNotes.length)];
+                        side.push(noteToAdd);
+                        remainingValue -= noteToAdd.value;
+                    } else {
+                        break; 
+                    }
+                }
+                if(Math.abs(remainingValue) < 0.01) return {side, value: targetValue};
+                return {side: [], value: -1}; // failed to generate
+            } else {
+                const numNotes = Math.floor(Math.random() * 2) + 2; // 2 or 3 notes
+                while (side.length < numNotes) {
+                    const note = getRandomNote([...side, getNoteByValue(4)]);
+                    if(note && (currentValue + note.value) <= 6) {
+                        side.push(note);
+                        currentValue += note.value;
+                    }
+                }
+            }
+            return {side, value: currentValue};
+        }
+
+        const generateQuestion = (level) => {
+            switch (level) {
+                case 1:
+                    return generateLevel1Question();
+                case 2:
+                    return generateLevel2Question();
+                case 3:
+                    return generateLevel3Question();
+                default:
+                    throw new Error('Invalid level');
+            }
+        };
+
+        const generateLevel1Question = () => {
+            const correctAnswer = getRandomNote();
+            const options = [correctAnswer];
+            while (options.length < 4) {
+                const option = getRandomNote(options);
+                if (option) options.push(option);
+            }
+            return {
+                type: 1,
+                name: correctAnswer.name,
+                options: shuffleArray(options),
+                correctAnswerId: correctAnswer.id,
+            };
+        };
+
+        const generateLevel2Question = () => {
+            let note1, note2, sumNote;
+            
+            while (!sumNote) {
+                note1 = getRandomNote([getNoteByValue(4), getNoteByValue(3)]);
+                note2 = getRandomNote([getNoteByValue(4), getNoteByValue(3)]);
+                const sumValue = note1.value + note2.value;
+                sumNote = getNoteByValue(sumValue);
+            }
+
+            const options = [sumNote];
+            while (options.length < 4) {
+                const option = getRandomNote(options);
+                if(option) options.push(option);
+            }
+
+            return {
+                type: 2,
+                notes: [note1, note2],
+                options: shuffleArray(options),
+                correctAnswerId: sumNote.id,
+            };
+        };
+
+        const generateLevel3Question = () => {
+            let attempts = 0;
+            while (attempts < 50) {
+                attempts++;
+                const leftResult = generateSide();
+                if (leftResult.value < 1) continue; 
+
+                const shouldBeTrue = Math.random() > 0.5;
+
+                if (shouldBeTrue) {
+                    const rightResult = generateSide(leftResult.value);
+                    if (rightResult.value !== -1 && leftResult.side.map(n => n.id).sort().join(',') !== rightResult.side.map(n => n.id).sort().join(',')) {
+                        return {
+                            type: 3,
+                            leftSide: leftResult.side,
+                            rightSide: rightResult.side,
+                            correctAnswer: true,
+                        };
+                    }
+                } else { 
+                    const rightResult = generateSide();
+                    if (rightResult.value !== leftResult.value && rightResult.side.length > 0) {
+                        return {
+                            type: 3,
+                            leftSide: leftResult.side,
+                            rightSide: rightResult.side,
+                            correctAnswer: false,
+                        };
+                    }
+                }
+            }
+            
+            console.warn("Could not generate a unique Level 3 question, using fallback.");
+            return {
+                type: 3,
+                leftSide: [getNoteById('half')],
+                rightSide: [getNoteById('quarter'), getNoteById('quarter')],
+                correctAnswer: true,
+            };
+        };
+
+
+        // --- From App.tsx ---
+
+        const TheorySection = ({ onClose }) => {
+            const notesInOrder = [...NOTES].sort((a, b) => b.value - a.value);
+
+            return React.createElement("div", { className: "fixed inset-0 bg-slate-900/80 backdrop-blur-sm p-4 md:p-8 flex justify-center items-center z-50" },
+                React.createElement("div", { className: "w-full max-w-4xl h-full md:h-auto md:max-h-[90vh] bg-slate-800 rounded-lg shadow-2xl flex flex-col" },
+                    React.createElement("header", { className: "p-4 flex justify-between items-center border-b border-slate-700 flex-shrink-0" },
+                        React.createElement("h2", { className: "text-2xl font-bold text-cyan-400" }, "Teoría de Figuras Musicales"),
+                        React.createElement("button", { onClick: onClose, className: "px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-md font-semibold transition-colors" }, "Cerrar")
+                    ),
+                    React.createElement("div", { className: "p-4 md:p-6 overflow-y-auto" },
+                        React.createElement("div", { className: "space-y-6" },
+                            notesInOrder.map(note => (
+                                React.createElement("div", { key: note.id, className: "flex flex-col md:flex-row gap-4 items-center bg-slate-900/50 p-4 rounded-lg border border-slate-700" },
+                                    React.createElement("div", { className: "flex-shrink-0 w-full md:w-40 text-center md:text-left" },
+                                        React.createElement("h3", { className: "text-xl font-bold text-slate-100" }, note.name),
+                                        React.createElement("p", { className: "text-slate-400" }, `${note.value} ${note.value === 1 ? 'tiempo' : 'tiempos'}`)
+                                    ),
+                                    React.createElement("div", { className: "flex-shrink-0 flex justify-around items-center w-full md:w-48 py-2" },
+                                        React.createElement("div", { className: "text-center" },
+                                            React.createElement("p", { className: "text-sm text-cyan-400 mb-2 font-semibold" }, "Figura"),
+                                            React.createElement(note.Icon, { className: "w-16 h-16 text-slate-100 mx-auto" })
+                                        ),
+                                        React.createElement("div", { className: "text-center" },
+                                            React.createElement("p", { className: "text-sm text-cyan-400 mb-2 font-semibold" }, "Silencio"),
+                                            React.createElement("div", { className: "relative w-16 h-16 mx-auto flex items-center justify-center" },
+                                                React.createElement(note.RestIcon, { className: "w-full h-full text-slate-100" }),
+                                                note.id.includes('dotted') && React.createElement("span", { className: "absolute top-1/2 -right-1 text-4xl text-slate-100 leading-none" }, ".")
+                                            )
+                                        )
+                                    ),
+                                    React.createElement("div", { className: "text-slate-300 text-center md:text-left" },
+                                        React.createElement("p", null, note.description)
+                                    )
+                                )
+                            ))
+                        )
+                    )
+                )
+            );
+        };
+
+        const LevelSelector = ({ currentLevel, onSelectLevel }) => {
+            const levels = [
+                { num: 1, text: 'Nivel 1: Identificar' },
+                { num: 2, text: 'Nivel 2: Suma de 2' },
+                { num: 3, text: 'Nivel 3: Equivalencia' },
+            ];
+
+            return React.createElement("div", { className: "flex flex-wrap justify-center gap-2 md:gap-4 p-4 bg-slate-800/50 rounded-lg" },
+                levels.map(({ num, text }) => (
+                    React.createElement("button", {
+                        key: num,
+                        onClick: () => onSelectLevel(num),
+                        className: `px-4 py-2 rounded-md text-sm md:text-base font-semibold transition-all duration-200 ${
+                            currentLevel === num
+                                ? 'bg-cyan-500 text-slate-900 shadow-lg shadow-cyan-500/30'
+                                : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                        }`
+                    }, text)
+                ))
+            );
+        };
+
+        const Scoreboard = ({ hits, misses }) => (
+            React.createElement("div", { className: "flex justify-around items-center w-full max-w-md mx-auto py-4" },
+                React.createElement("div", { className: "text-center" },
+                    React.createElement("p", { className: "text-green-500 font-bold text-lg" }, "ACIERTOS"),
+                    React.createElement("p", { className: "text-4xl font-bold" }, hits)
+                ),
+                React.createElement("div", { className: "text-center" },
+                    React.createElement("p", { className: "text-red-500 font-bold text-lg" }, "FALLOS"),
+                    React.createElement("p", { className: "text-4xl font-bold" }, misses)
+                )
+            )
+        );
+
+        const NotesEquation = ({ notes, showEquals = false }) => (
+            React.createElement("div", { className: "flex items-center justify-center flex-wrap gap-x-2 md:gap-x-4" },
+                notes.map((note, index) => (
+                    React.createElement(React.Fragment, { key: `${note.id}-${index}` },
+                        React.createElement(note.Icon, { className: "w-16 h-16 md:w-20 md:h-20 text-slate-100" }),
+                        index < notes.length - 1 && React.createElement("span", { className: "text-3xl md:text-4xl font-bold text-cyan-400" }, "+")
+                    )
+                )),
+                showEquals && React.createElement("span", { className: "text-3xl md:text-4xl font-bold text-cyan-400 ml-2 md:ml-4" }, "=")
+            )
+        );
+
+        const App = () => {
+            const [level, setLevel] = useState(null);
+            const [score, setScore] = useState({ hits: 0, misses: 0 });
+            const [question, setQuestion] = useState(null);
+            const [feedback, setFeedback] = useState(null);
+            const [selectedId, setSelectedId] = useState(null);
+            const [view, setView] = useState('game');
+
+            const nextQuestion = useCallback(() => {
+                if (level) {
+                    setFeedback(null);
+                    setSelectedId(null);
+                    setQuestion(generateQuestion(level));
+                }
+            }, [level]);
+
+            useEffect(() => {
+                if (level) {
+                    nextQuestion();
+                } else {
+                    setQuestion(null);
+                }
+            }, [level, nextQuestion]);
+
+            const handleLevelSelect = (selectedLevel) => {
+                setLevel(selectedLevel);
+                setScore({ hits: 0, misses: 0 });
+            };
+
+            const handleAnswer = (answer) => {
+                if (feedback) return;
+                
+                let isCorrect = false;
+                if(question?.type === 1){
+                    isCorrect = answer === question.correctAnswerId;
+                }
+                if(question?.type === 3){
+                    isCorrect = answer === question.correctAnswer;
+                }
+
+                setSelectedId(answer);
+
+                if (isCorrect) {
+                    setScore(s => ({ ...s, hits: s.hits + 1 }));
+                    setFeedback('correct');
+                } else {
+                    setScore(s => ({ ...s, misses: s.misses + 1 }));
+                    setFeedback('incorrect');
+                }
+
+                setTimeout(() => nextQuestion(), 1500);
+            };
+
+            const handleLvl2Check = () => {
+                if (feedback || !question || question.type !== 2 || selectedId === null) return;
+
+                const isCorrect = selectedId === question.correctAnswerId;
+
+                if (isCorrect) {
+                    setScore(s => ({ ...s, hits: s.hits + 1 }));
+                    setFeedback('correct');
+                } else {
+                    setScore(s => ({ ...s, misses: s.misses + 1 }));
+                    setFeedback('incorrect');
+                }
+            };
+            
+            const handleRetry = () => {
+                setFeedback(null);
+                setSelectedId(null);
+            };
+
+            const getSubtitle = () => {
+                if (!level) return "Selecciona un nivel para comenzar.";
+                switch (level) {
+                    case 1: return "Selecciona la imagen que corresponde al nombre de la figura.";
+                    case 2: return "Selecciona la figura que representa la suma correcta.";
+                    case 3: return "Indica si la ecuación de valores es verdadera o falsa.";
+                }
+            };
+            
+            const getFeedbackClass = (isCorrect) => {
+               if(!feedback) return 'border-slate-700 hover:border-cyan-400 hover:bg-slate-700/50';
+               return isCorrect ? 'border-green-500 bg-green-500/20' : 'border-red-500 bg-red-500/20';
+            }
+
+            const renderGameArea = () => {
+                if (!question) {
+                    return React.createElement("div", { className: "text-center text-slate-400 p-8" }, "Selecciona un nivel para empezar a jugar.");
+                }
+
+                switch (question.type) {
+                    case 1:
+                        return (
+                            React.createElement("div", { className: "flex flex-col items-center gap-8 animate-fade-in w-full" },
+                                React.createElement(Scoreboard, { hits: score.hits, misses: score.misses }),
+                                React.createElement("h3", { className: "text-4xl md:text-5xl font-bold text-slate-100" }, question.name),
+                                React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-2xl" },
+                                    question.options.map(opt => (
+                                        React.createElement("button", { key: opt.id, onClick: () => handleAnswer(opt.id), disabled: !!feedback,
+                                            className: `p-4 bg-slate-800 rounded-lg border-2 transition-all duration-200 flex justify-center items-center h-28 md:h-32
+                                            ${feedback && selectedId === opt.id ? getFeedbackClass(opt.id === question.correctAnswerId) : ''}
+                                            ${feedback && opt.id === question.correctAnswerId ? 'border-green-500 bg-green-500/20' : ''}
+                                            ${!feedback ? 'border-slate-700 hover:border-cyan-400 hover:bg-slate-700/50' : ''}`},
+                                            React.createElement(opt.Icon, { className: "w-16 h-16 text-slate-100" })
+                                        )
+                                    ))
+                                )
+                            )
+                        );
+                    case 2:
+                        return (
+                            React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-[1fr_208px] gap-8 w-full animate-fade-in" },
+                                React.createElement("div", { className: "flex flex-col items-center gap-8" },
+                                    React.createElement(Scoreboard, { hits: score.hits, misses: score.misses }),
+                                    React.createElement("div", { className: "flex items-center justify-center gap-x-2 md:gap-x-4" },
+                                        React.createElement(NotesEquation, { notes: question.notes }),
+                                        React.createElement("span", { className: "text-4xl md:text-5xl font-bold text-cyan-400 mx-2 md:mx-4" }, "="),
+                                        React.createElement("span", { className: "text-5xl md:text-6xl font-bold text-cyan-400" }, "?")
+                                    ),
+                                    React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-2xl" },
+                                        question.options.map(opt => {
+                                            const isSelected = selectedId === opt.id;
+                                            const isCorrectAnswer = opt.id === question.correctAnswerId;
+                                            let specialClasses = '';
+
+                                            if (feedback === 'correct') {
+                                                if (isCorrectAnswer) {
+                                                    specialClasses = 'border-green-500 bg-green-500/20';
+                                                } else {
+                                                    specialClasses = 'border-slate-700';
+                                                }
+                                            } else if (feedback === 'incorrect') {
+                                                if (isSelected) {
+                                                    specialClasses = 'border-red-500 bg-red-500/20';
+                                                } else {
+                                                    specialClasses = 'border-slate-700';
+                                                }
+                                            } else {
+                                                if (isSelected) {
+                                                    specialClasses = 'border-cyan-400 ring-2 ring-cyan-400';
+                                                } else {
+                                                    specialClasses = 'border-slate-700 hover:border-cyan-400 hover:bg-slate-700/50';
+                                                }
+                                            }
+                                            return (
+                                                React.createElement("button", { key: opt.id, onClick: () => setSelectedId(opt.id), disabled: !!feedback,
+                                                    className: `p-4 bg-slate-800 rounded-lg border-2 transition-all duration-200 flex justify-center items-center h-28 md:h-32 ${specialClasses}`},
+                                                    React.createElement(opt.Icon, { className: "w-16 h-16 text-slate-100" })
+                                                )
+                                            );
+                                        })
+                                    )
+                                ),
+                                React.createElement("div", { className: "w-full flex flex-col items-stretch gap-4" },
+                                    !feedback && (
+                                        React.createElement("button", { onClick: handleLvl2Check, disabled: selectedId === null,
+                                            className: "w-full px-6 py-4 bg-yellow-400 text-slate-900 font-bold rounded-lg text-xl hover:bg-yellow-300 transition-all duration-200 disabled:bg-slate-600 disabled:text-slate-400 disabled:cursor-not-allowed" },
+                                            "Comprobar"
+                                        )
+                                    ),
+                                    feedback === 'correct' && (
+                                        React.createElement("button", { onClick: nextQuestion,
+                                            className: "w-full px-6 py-4 bg-green-500 text-slate-900 font-bold rounded-lg text-xl hover:bg-green-400 transition-all duration-200 animate-fade-in" },
+                                            "Siguiente"
+                                        )
+                                    ),
+                                    feedback === 'incorrect' && (
+                                        React.createElement(React.Fragment, null,
+                                            React.createElement("button", { onClick: handleRetry,
+                                                className: "w-full px-6 py-4 bg-cyan-500 text-slate-900 font-bold rounded-lg text-xl hover:bg-cyan-400 transition-all duration-200 animate-fade-in" },
+                                                "Intentar de nuevo"
+                                            ),
+                                            React.createElement("button", { onClick: nextQuestion,
+                                                className: "w-full px-6 py-4 bg-slate-600 text-slate-100 font-bold rounded-lg text-xl hover:bg-slate-500 transition-all duration-200 animate-fade-in" },
+                                                "Siguiente"
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        );
+                    case 3:
+                        return (
+                            React.createElement("div", { className: "flex flex-col items-center gap-8 animate-fade-in w-full" },
+                                React.createElement(Scoreboard, { hits: score.hits, misses: score.misses }),
+                                React.createElement("div", { className: "flex items-center justify-center flex-wrap gap-x-2 md:gap-x-4" },
+                                   React.createElement(NotesEquation, { notes: question.leftSide }),
+                                   React.createElement("span", { className: "text-4xl md:text-5xl font-bold text-cyan-400 mx-2 md:mx-4" }, "="),
+                                   React.createElement(NotesEquation, { notes: question.rightSide })
+                                ),
+                                React.createElement("div", { className: "flex justify-center gap-4 w-full" },
+                                   React.createElement("button", { onClick: () => handleAnswer(true), disabled: !!feedback, className: `w-full max-w-xs px-8 py-4 text-2xl font-bold rounded-lg transition-all duration-200
+                                     ${feedback && selectedId === true ? getFeedbackClass(question.correctAnswer === true) : ''}
+                                     ${feedback && question.correctAnswer === true ? 'border-2 border-green-500 bg-green-500/20' : ''}
+                                     ${!feedback ? 'bg-slate-700 hover:bg-slate-600' : 'bg-slate-800'}`}, "Verdadero"),
+                                   React.createElement("button", { onClick: () => handleAnswer(false), disabled: !!feedback, className: `w-full max-w-xs px-8 py-4 text-2xl font-bold rounded-lg transition-all duration-200
+                                     ${feedback && selectedId === false ? getFeedbackClass(question.correctAnswer === false) : ''}
+                                     ${feedback && question.correctAnswer === false ? 'border-2 border-green-500 bg-green-500/20' : ''}
+                                     ${!feedback ? 'bg-slate-700 hover:bg-slate-600' : 'bg-slate-800'}`}, "Falso")
+                                )
+                            )
+                        )
+                }
+            };
+
+            return (
+                React.createElement("div", { className: "min-h-screen flex flex-col items-center p-4 md:p-8 font-sans" },
+                    view === 'theory' && React.createElement(TheorySection, { onClose: () => setView('game') }),
+                    React.createElement("header", { className: "text-center mb-6" },
+                        React.createElement("h1", { className: "text-4xl md:text-5xl font-bold text-cyan-400" }, "Juego de Figuras Musicales"),
+                        React.createElement("p", { className: "text-slate-400 mt-2 text-lg" }, getSubtitle())
+                    ),
+
+                    React.createElement("main", { className: "w-full max-w-4xl mx-auto flex flex-col gap-6" },
+                        React.createElement("div", { className: "flex justify-center" },
+                            React.createElement("button", { onClick: () => setView('theory'), className: "px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-colors shadow-lg" },
+                               "Ver Teoría"
+                           )
+                       ),
+                       React.createElement(LevelSelector, { currentLevel: level, onSelectLevel: handleLevelSelect }),
+                       React.createElement("div", { className: "bg-slate-800 rounded-lg p-4 md:p-8 flex flex-col items-center min-h-[450px]" },
+                           React.createElement("div", { className: "w-full flex-grow flex items-center justify-center" },
+                               renderGameArea()
+                           )
+                       )
+                   )
+               )
+            );
+        };
+
+        // --- From index.tsx ---
+
+        const rootElement = document.getElementById('root');
+        if (!rootElement) {
+            throw new Error("Could not find root element to mount to");
+        }
+
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(
+            React.createElement(React.StrictMode, null, 
+                React.createElement(App, null)
+            )
+        );
+    </script>
+</body>
+</html>
